@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOCX to HTML API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h2 {
+            color: #555;
+            margin-top: 0;
+        }
+        .file-input {
+            margin: 15px 0;
+        }
+        .btn {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status.running {
+            background-color: #28a745;
+            color: white;
+        }
+        .status.stopped {
+            background-color: #dc3545;
+            color: white;
+        }
+        .api-info {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .api-info h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .api-info code {
+            background-color: #f8f9fa;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 DOCX to HTML Converter API Test</h1>
+        
+        <div class="api-info">
+            <h3>📋 API Information</h3>
+            <p><strong>Base URL:</strong> <code>http://localhost:8000</code></p>
+            <p><strong>Status Endpoint:</strong> <code>GET /api/status</code></p>
+            <p><strong>Convert Endpoint:</strong> <code>POST /api/convert</code></p>
+            <p><strong>No Authentication Required</strong> ✅</p>
+        </div>
+
+        <div class="section">
+            <h2>🔍 API Status Check</h2>
+            <button class="btn" onclick="checkApiStatus()">Check API Status</button>
+            <div id="statusResult"></div>
+        </div>
+
+        <div class="section">
+            <h2>📤 File Upload API Test</h2>
+            <div class="file-input">
+                <input type="file" id="fileInput" accept=".docx,.doc">
+            </div>
+            <button class="btn" onclick="testFileUpload()" id="uploadBtn" disabled>Convert File</button>
+            <div id="uploadResult"></div>
+        </div>
+
+        <div class="section">
+            <h2>🔢 Base64 API Test</h2>
+            <div class="file-input">
+                <input type="file" id="base64FileInput" accept=".docx,.doc">
+            </div>
+            <button class="btn" onclick="testBase64Api()" id="base64Btn" disabled>Convert with Base64</button>
+            <div id="base64Result"></div>
+        </div>
+
+        <div class="section">
+            <h2>📝 Generated HTML Preview</h2>
+            <div id="htmlPreview"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        
+        // Enable/disable buttons based on file selection
+        document.getElementById('fileInput').addEventListener('change', function() {
+            document.getElementById('uploadBtn').disabled = !this.files[0];
+        });
+        
+        document.getElementById('base64FileInput').addEventListener('change', function() {
+            document.getElementById('base64Btn').disabled = !this.files[0];
+        });
+
+        async function checkApiStatus() {
+            const resultDiv = document.getElementById('statusResult');
+            resultDiv.innerHTML = '<div class="result info">Checking API status...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/status`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <div class="status running">RUNNING</div>
+                            <strong>Service:</strong> ${data.service}<br>
+                            <strong>Version:</strong> ${data.version}<br>
+                            <strong>Status:</strong> ${data.status}<br>
+                            <strong>Max File Size:</strong> ${data.max_file_size_mb}MB<br>
+                            <strong>Supported Formats:</strong> ${data.supported_formats.join(', ')}<br>
+                            <strong>Timestamp:</strong> ${new Date(data.timestamp * 1000).toLocaleString()}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">API Error: ${data.error || 'Unknown error'}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">Connection Error: ${error.message}</div>`;
+            }
+        }
+
+        async function testFileUpload() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            const resultDiv = document.getElementById('uploadResult');
+            
+            if (!file) {
+                resultDiv.innerHTML = '<div class="result error">Please select a file first</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div class="result info">Converting file...</div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch(`${API_BASE_URL}/api/convert`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Conversion Successful!</strong><br>
+                            <strong>Filename:</strong> ${data.filename}<br>
+                            <strong>File Size:</strong> ${data.file_size_mb}MB<br>
+                            <strong>Conversion Time:</strong> ${data.conversion_time}s<br>
+                            <strong>HTML Length:</strong> ${data.html.length} characters
+                        </div>
+                    `;
+                    
+                    // Show HTML preview
+                    showHtmlPreview(data.html, data.filename);
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">Conversion Failed: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function testBase64Api() {
+            const fileInput = document.getElementById('base64FileInput');
+            const file = fileInput.files[0];
+            const resultDiv = document.getElementById('base64Result');
+            
+            if (!file) {
+                resultDiv.innerHTML = '<div class="result error">Please select a file first</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div class="result info">Converting file with base64...</div>';
+            
+            try {
+                // Convert file to base64
+                const base64Data = await fileToBase64(file);
+                
+                const response = await fetch(`${API_BASE_URL}/api/convert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        file_data: base64Data,
+                        filename: file.name
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Base64 Conversion Successful!</strong><br>
+                            <strong>Filename:</strong> ${data.filename}<br>
+                            <strong>File Size:</strong> ${data.file_size_mb}MB<br>
+                            <strong>Conversion Time:</strong> ${data.conversion_time}s<br>
+                            <strong>HTML Length:</strong> ${data.html.length} characters
+                        </div>
+                    `;
+                    
+                    // Show HTML preview
+                    showHtmlPreview(data.html, data.filename);
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">Conversion Failed: ${data.error}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">Error: ${error.message}</div>`;
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1]; // Remove data:application/...;base64, prefix
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function showHtmlPreview(html, filename) {
+            const previewDiv = document.getElementById('htmlPreview');
+            previewDiv.innerHTML = `
+                <h3>HTML Preview for ${filename}</h3>
+                <div style="border: 1px solid #ddd; padding: 15px; background: white; max-height: 500px; overflow-y: auto;">
+                    ${html}
+                </div>
+                <div style="margin-top: 10px;">
+                    <button class="btn" onclick="downloadHtml('${html}', '${filename}')">Download HTML</button>
+                    <button class="btn" onclick="copyToClipboard('${html}')">Copy HTML</button>
+                </div>
+            `;
+        }
+
+        function downloadHtml(html, filename) {
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename.replace(/\.(docx|doc)$/i, '.html');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('HTML copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy to clipboard');
+            });
+        }
+
+        // Auto-check API status on page load
+        window.addEventListener('load', checkApiStatus);
+    </script>
+</body>
+</html>
+
