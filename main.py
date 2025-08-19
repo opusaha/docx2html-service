@@ -18,13 +18,28 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+
+# Enable CORS for all domains and methods (for development)
 CORS(app, resources={
     r"/*": {
-        "origins": ["http://localhost:3000", "http://localhost:5000", "http://127.0.0.1:3000", "http://127.0.0.1:5000"],
-        "methods": ["GET", "POST", "OPTIONS"],
-        "allow_headers": ["Content-Type", "Authorization"]
+        "origins": "*",  # Allow all origins
+        "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
+        "allow_headers": ["*"],  # Allow all headers
+        "expose_headers": ["Content-Type", "Content-Length", "Authorization"],
+        "supports_credentials": True,
+        "max_age": 3600
     }
 })
+
+# Additional CORS headers for better compatibility
+@app.after_request
+def after_request(response):
+    """Add CORS headers to every response"""
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS,HEAD')
+    response.headers.add('Access-Control-Allow-Credentials', 'true')
+    return response
 
 # Configuration
 UPLOAD_FOLDER = 'uploads'
@@ -212,6 +227,12 @@ def process_runs(runs):
 def home():
     """Home page with file upload form"""
     return render_template('index.html')
+
+@app.route('/<path:path>', methods=['OPTIONS'])
+@app.route('/api/<path:path>', methods=['OPTIONS'])
+def handle_options(path=None):
+    """Handle preflight OPTIONS requests"""
+    return '', 200
 
 @app.route('/convert', methods=['POST'])
 def convert_document():
@@ -420,10 +441,27 @@ def api_status():
         'version': '1.0.0',
         'endpoints': {
             'convert': '/api/convert',
-            'status': '/api/status'
+            'status': '/api/status',
+            'cors-test': '/api/cors-test'
         },
         'supported_formats': list(ALLOWED_EXTENSIONS),
         'max_file_size_mb': MAX_CONTENT_LENGTH // (1024*1024),
+        'cors_enabled': True,
+        'timestamp': time.time()
+    })
+
+@app.route('/api/cors-test', methods=['GET', 'POST', 'OPTIONS'])
+def cors_test():
+    """Test endpoint to verify CORS is working"""
+    if request.method == 'OPTIONS':
+        return '', 200
+    
+    return jsonify({
+        'success': True,
+        'message': 'CORS is working properly!',
+        'method': request.method,
+        'origin': request.headers.get('Origin', 'No origin header'),
+        'user_agent': request.headers.get('User-Agent', 'No user agent'),
         'timestamp': time.time()
     })
 
